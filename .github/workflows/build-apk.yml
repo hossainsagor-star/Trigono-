@@ -30,6 +30,14 @@ jobs:
           if [ -n "$SDKMANAGER" ]; then
             (yes || true) | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
           fi
+          if [ ! -f "android/app/google-services.json" ] && [ -f "public/assets/aistudio/google-services_b1c92ac6.json" ]; then
+            cp public/assets/aistudio/google-services_b1c92ac6.json android/app/google-services.json
+          fi
+          if [ -f "android/app/google-services.json" ]; then
+            echo "google-services.json present"
+          else
+            echo "google-services.json absent; using hardcoded FirebaseOptions in RtdbRepository"
+          fi
 
       - name: Set up Gradle Cache
         uses: gradle/actions/setup-gradle@v4

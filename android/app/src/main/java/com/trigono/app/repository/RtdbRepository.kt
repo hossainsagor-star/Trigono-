@@ -2,6 +2,7 @@ package com.trigono.app.repository
 
 import android.content.Context
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.DatabaseReference
@@ -23,10 +24,18 @@ class RtdbRepository(private val context: Context) {
 
     private fun getOsReference(): DatabaseReference {
         if (FirebaseApp.getApps(context).isEmpty()) {
-            FirebaseApp.initializeApp(context)
-                ?: throw IllegalStateException(
-                    "Firebase initialization failed. Check google-services.json."
-                )
+            val defaultInit = FirebaseApp.initializeApp(context)
+            if (defaultInit == null) {
+                val options = FirebaseOptions.Builder()
+                    .setApplicationId(FIREBASE_APP_ID)
+                    .setApiKey(FIREBASE_API_KEY)
+                    .setProjectId(FIREBASE_PROJECT_ID)
+                    .setDatabaseUrl(RTDB_URL)
+                    .setGcmSenderId(FIREBASE_PROJECT_NUMBER)
+                    .setStorageBucket(FIREBASE_STORAGE_BUCKET)
+                    .build()
+                FirebaseApp.initializeApp(context, options)
+            }
         }
         return FirebaseDatabase.getInstance(RTDB_URL).getReference(RTDB_OS_PATH)
     }
@@ -127,6 +136,12 @@ class RtdbRepository(private val context: Context) {
     }
 
     companion object {
+        const val RTDB_URL = "https://trigono-4758f-default-rtdb.firebaseio.com"
         const val RTDB_OS_PATH = "trigono/os"
+        private const val FIREBASE_APP_ID = "1:377382091117:android:9b89bdb7ed876f4ddc0264"
+        private const val FIREBASE_API_KEY = "AIzaSyCxIu5cq6vCf4pNcJOSRtDo267pRsCdM6A"
+        private const val FIREBASE_PROJECT_ID = "trigono-4758f"
+        private const val FIREBASE_PROJECT_NUMBER = "377382091117"
+        private const val FIREBASE_STORAGE_BUCKET = "trigono-4758f.firebasestorage.app"
     }
 }
