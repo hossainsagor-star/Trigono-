@@ -3,6 +3,7 @@ package com.trigono.app.runtime
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
+import android.os.Build
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -26,8 +27,12 @@ object OsViewportManager {
 
     fun applySystemUiAndOrientation(activity: Activity, orientation: OsOrientation?) {
         WindowCompat.setDecorFitsSystemWindows(activity.window, false)
-        activity.window.statusBarColor = Color.BLACK
-        activity.window.navigationBarColor = Color.BLACK
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            @Suppress("DEPRECATION")
+            activity.window.statusBarColor = Color.BLACK
+            @Suppress("DEPRECATION")
+            activity.window.navigationBarColor = Color.BLACK
+        }
 
         val controller = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
         controller.systemBarsBehavior =
