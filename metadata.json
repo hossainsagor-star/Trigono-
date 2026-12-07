@@ -1,0 +1,6 @@
+{
+  "name": "Trigono",
+  "description": "Complete native Android Kotlin application (com.trigono.app) for installing, managing, updating, and running .xpc HTML operating system packages with Firebase Realtime Database.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

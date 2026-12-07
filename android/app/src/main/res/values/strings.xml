@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Trigono</string>
+    <string name="notification_channel_updates_name">Trigono OS Updates</string>
+    <string name="notification_channel_updates_desc">Notifications when a new OS release is published.</string>
+    <string name="notification_channel_os_name">OS Notifications</string>
+    <string name="notification_channel_os_desc">Notifications delivered by the installed OS runtime.</string>
+</resources>

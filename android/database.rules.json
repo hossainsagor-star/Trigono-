@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "trigono": {
+      "os": {
+        ".read": true,
+        ".write": false,
+        ".validate": "newData.hasChildren(['latest_version', 'release_id', 'package_url', 'package_size', 'force_update', 'enabled', 'changelog'])",
+        "latest_version": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "release_id": {
+          ".validate": "newData.isString() && newData.val().length > 0"
+        },
+        "package_url": {
+          ".validate": "newData.isString() && newData.val().matches(/^https?:\\/\\/.+/)"
+        },
+        "package_size": {
+          ".validate": "newData.isNumber() && newData.val() > 0"
+        },
+        "force_update": {
+          ".validate": "newData.isBoolean()"
+        },
+        "enabled": {
+          ".validate": "newData.isBoolean()"
+        },
+        "changelog": {
+          ".validate": "newData.exists()"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "377382091117",
+    "firebase_url": "https://trigono-4758f-default-rtdb.firebaseio.com",
+    "project_id": "trigono-4758f",
+    "storage_bucket": "trigono-4758f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:377382091117:android:9b89bdb7ed876f4ddc0264",
+        "android_client_info": {
+          "package_name": "com.trigono.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCxIu5cq6vCf4pNcJOSRtDo267pRsCdM6A"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
