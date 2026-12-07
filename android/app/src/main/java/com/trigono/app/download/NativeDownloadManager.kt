@@ -1,5 +1,6 @@
 package com.trigono.app.download
 
+import com.trigono.app.network.ExternalDownloadHelper
 import com.trigono.app.storage.UserStorageManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -96,39 +97,11 @@ class NativeDownloadManager(
         var activeConn: HttpURLConnection? = null
         try {
             record.status = "downloading"
-            var currentUrl = record.url
-            var redirects = 0
-
-            while (redirects < 5) {
-                if (!scope.isActive || record.status == "cancelled") return
-                val url = URL(currentUrl)
-                val conn = (url.openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = false
-                    connectTimeout = 15_000
-                    readTimeout = 30_000
-                    requestMethod = "GET"
-                }
-                val code = conn.responseCode
-                if (code in 300..399) {
-                    val loc = conn.getHeaderField("Location")
-                    conn.disconnect()
-                    if (loc.isNullOrBlank()) {
-                        throw IllegalStateException("Redirect missing Location header")
-                    }
-                    val nextUrl = URL(url, loc)
-                    val proto = nextUrl.protocol.lowercase()
-                    if (proto != "https" && proto != "http") {
-                        throw SecurityException("Blocked unsafe redirect scheme: $proto")
-                    }
-                    currentUrl = nextUrl.toString()
-                    redirects++
-                    continue
-                }
-                activeConn = conn
-                break
+            val conn = ExternalDownloadHelper.openDownloadConnection(record.url) {
+                !scope.isActive || record.status == "cancelled"
             }
+            activeConn = conn
 
-            val conn = activeConn ?: throw IllegalStateException("Too many redirects")
             val code = conn.responseCode
             if (code !in 200..299) {
                 throw IllegalStateException("HTTP error $code")

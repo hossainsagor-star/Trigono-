@@ -5,10 +5,12 @@ import com.trigono.app.model.InstallResult
 import com.trigono.app.model.InstalledOsMetadata
 import com.trigono.app.model.OsReleaseInfo
 import com.trigono.app.model.XpcManifest
+import com.trigono.app.network.ExternalDownloadHelper
 import com.trigono.app.repository.ReleaseRepository
 import com.trigono.app.storage.StoragePaths
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.File
@@ -245,46 +247,27 @@ class XpcInstaller(
         expectedSize: Long,
         onBytes: (Long, Long) -> Unit
     ) {
-        var currentUrl = packageUrl
         var connection: HttpURLConnection? = null
-        var redirects = 0
-
+        val callContext = coroutineContext
         try {
-            while (redirects < 5) {
-                coroutineContext.ensureActive()
-                val url = URL(currentUrl)
-                val conn = (url.openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = false
-                    connectTimeout = 15_000
-                    readTimeout = 30_000
-                    requestMethod = "GET"
-                }
-                val code = conn.responseCode
-                if (code in 300..399) {
-                    val location = conn.getHeaderField("Location")
-                    conn.disconnect()
-                    if (location.isNullOrBlank()) {
-                        throw XpcValidationException("Redirect response missing Location header")
-                    }
-                    val resolvedRedirect = URL(url, location)
-                    val redirectProto = resolvedRedirect.protocol.lowercase()
-                    if (redirectProto != "https" && redirectProto != "http") {
-                        throw XpcValidationException("Blocked unsafe redirect scheme: $redirectProto")
-                    }
-                    currentUrl = resolvedRedirect.toString()
-                    redirects++
-                    continue
-                }
-                connection = conn
-                break
+            val activeConn = ExternalDownloadHelper.openDownloadConnection(packageUrl) {
+                !callContext.isActive
             }
-
-            val activeConn = connection
-                ?: throw XpcValidationException("Too many redirects while downloading package")
+            connection = activeConn
+            callContext.ensureActive()
 
             val status = activeConn.responseCode
             if (status !in 200..299) {
-                throw XpcValidationException("Package download failed with HTTP $status")
+                throw XpcValidationException(
+                    "Package download failed with HTTP $status (${activeConn.responseMessage ?: "Error"})"
+                )
+            }
+
+            val contentType = activeConn.contentType?.lowercase().orEmpty()
+            if (contentType.contains("text/html")) {
+                throw XpcValidationException(
+                    "Package URL returned an HTML webpage instead of an .xpc binary file"
+                )
             }
 
             val headerLen = activeConn.contentLengthLong
@@ -305,8 +288,17 @@ class XpcInstaller(
                 }
             }
 
-            if (targetFile.length() <= 0L) {
-                throw XpcValidationException("Downloaded XPC package is empty")
+            if (targetFile.length() < 4L) {
+                throw XpcValidationException("Downloaded XPC package is empty or truncated")
+            }
+
+            // Confirm downloaded payload is a ZIP-compatible .xpc archive ('PK' signature)
+            val magic = ByteArray(2)
+            FileInputStream(targetFile).use { it.read(magic) }
+            if (magic[0] != 0x50.toByte() || magic[1] != 0x4B.toByte()) {
+                throw XpcValidationException(
+                    "Downloaded file is not a valid .xpc ZIP archive (check direct download URL)"
+                )
             }
         } finally {
             connection?.disconnect()
